@@ -30,6 +30,7 @@ mod frame;
 mod game_tools;
 mod gamepad;
 mod gamescope;
+mod gpu_fallback;
 mod github_mods_page;
 mod glass_account;
 mod glass_home;

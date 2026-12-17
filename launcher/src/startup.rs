@@ -70,7 +70,9 @@ pub(super) fn after_first_frame(window: &mut Window, work: impl FnOnce() + Send 
 }
 
 fn run_launcher() {
-    // First, before any other thread reads the environment.
+    // First, before any other thread reads the environment. The software GPU fallback must be
+    // decided here, before GPUI probes adapters or the picture cache reads the GL limits.
+    gpu_fallback::prepare();
     horizon_launcher::update_handoff::take_min_restarted_env();
     horizon_platform::mod_package::holder::retain_capability();
     if let Some(code) = native_mods::internals_rustc_wrapper() {
@@ -183,7 +185,7 @@ fn run_launcher() {
                 },
                 |window, cx| cx.new(|cx| crate::window_root::Shell::new(window, cx)),
             )
-            .expect("window");
+            .unwrap_or_else(gpu_fallback::retry_or_panic);
             cx.on_window_closed(|cx, _| shut_down(cx)).detach();
             cx.activate(true);
         });

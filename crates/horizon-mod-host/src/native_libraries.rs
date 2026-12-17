@@ -137,8 +137,17 @@ fn load(folder: &Path) -> Result<Vec<&'static mod_api::__private::native::Native
 
 /// Start the fixed executable, registering checked native libraries before the engine seal.
 pub fn main() {
+    main_with_registered(|| {});
+}
+
+/// Start the fixed executable with native libraries loaded from the executable's folder, calling
+/// `before` once the main-thread stack is ready and before any library's registration factory
+/// runs. This lets a product executable (the official game) register its own parts while still
+/// picking up installed native mods, without a launcher-built copy of the executable.
+pub fn main_with_registered(before: impl FnOnce()) {
     horizon_guest_stack::run_main(|| {
         crate::exit_if_compile_child();
+        before();
         let startup = horizon_client::entry::prepare();
         let result = std::env::current_exe()
             .map_err(|e| e.to_string())

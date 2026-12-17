@@ -16,6 +16,7 @@ test = false
 [dependencies]
 horizon-addresses = { path = "../horizon-addresses" }
 horizon-game = { path = "../horizon-game" }
+horizon-mod-host = { path = "../horizon-mod-host" }
 horizon-platform = { path = "../horizon-platform" }
 horizon-theme = { path = "../horizon-theme" }
 horizon-heartbeat = { path = "../horizon-heartbeat" }

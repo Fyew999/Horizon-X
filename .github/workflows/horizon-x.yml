@@ -1,0 +1,75 @@
+name: horizon-x build
+
+# Fork build: no release credentials, no signing keys, no vanilla data. Every push builds the
+# official game (with native mod loading) and the launcher (with the software GPU fallback),
+# packages a Linux AppImage when the packaging tools run, and uploads everything as an artifact.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'launcher/**'
+      - 'packaging/linux/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'launcher/Cargo.toml'
+      - 'launcher/Cargo.lock'
+      - '.github/workflows/horizon-x.yml'
+      - 'tools/ci/rust-version'
+      - 'FORK.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horizon-x-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config cmake clang libxkbcommon-dev \
+            libwayland-dev libx11-dev libxcb1-dev libxrandr-dev libxi-dev \
+            libxcursor-dev libinotify-kqueue-dev patchelf \
+            libvulkan-dev mesa-vulkan-drivers libgl1-mesa-dri
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$(cat tools/ci/rust-version)" --profile minimal --component rustfmt
+          rustup default "$(cat tools/ci/rust-version)"
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Build the official game
+        run: cargo build --release --locked -p horizon-official
+
+      - name: Build the launcher
+        run: cargo build --release --locked --manifest-path launcher/Cargo.toml
+
+      - name: Unit tests for the GPU fallback
+        run: cargo test --release --locked --manifest-path launcher/Cargo.toml --bin horizon-launcher gpu_fallback
+
+      - name: Package the AppImage
+        run: packaging/linux/appimage.sh target/release/horizon-launcher dev artifacts/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizon-x-linux
+          path: |
+            target/release/horizon-official
+            target/release/horizon-launcher
+            artifacts/*.AppImage
+          if-no-files-found: warn
