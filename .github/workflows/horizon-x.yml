@@ -65,7 +65,7 @@ jobs:
         run: packaging/linux/appimage.sh target/release/horizon-launcher dev artifacts/
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: horizon-x-linux
           path: |
